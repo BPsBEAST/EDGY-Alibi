@@ -35,11 +35,16 @@ const assert=require('node:assert/strict');
   for(const q of p.questions)await ask(...q);
   if(p.id==='last-seen-online'){
    await click('go:evidence');await click('evidence:e5');await page.locator('[name=code]').fill('00000000');await page.locator('#puzzleform button[type=submit]').click();assert((await page.locator('#dialog').innerText()).includes('Código incorreto'));
-   await page.locator('[name=code]').fill('17042024');await page.locator('#puzzleform button[type=submit]').click();assert((await page.locator('#dialog').innerText()).includes('ARQUIVO DESBLOQUEADO'));await close();
+   for(const n of '17042024')await click('key:'+n,page.locator('#dialog'));assert.equal(await page.locator('[name=code]').inputValue(),'17042024');await page.locator('#puzzleform button[type=submit]').click();assert((await page.locator('#dialog').innerText()).includes('ARQUIVO DESBLOQUEADO'));await close();
   }
   for(const id of p.next)await read(id);
   await ask(...p.confront);
   for(const id of p.final)await read(id);
+  if(p.id==='room-309')await read('e4');
+  await click('go:case');await click('go:lab',page.locator('#main'));
+  const exercises=p.id==='last-dinner'?[['fragments',[2,3,0,1]],['patterns',[1]]]:p.id==='room-309'?[['sequence',[1,3,2,0]]]:[['sequence',[1,2,0]]];
+  for(const [id,order] of exercises){await click('lab-open:'+id,page.locator('#main'));for(const n of order)await click('lab-pick:'+id+':'+n,page.locator('#dialog'));await click('lab-check:'+id,page.locator('#dialog'));assert.equal(await page.locator('#dialog .lab-success').count(),1);await close();}
+  await click('go:case');await click('go:compare',page.locator('#main'));await click('compare-pick:'+p.first[0]);await click('compare-pick:'+p.first[1]);assert.equal(await page.locator('.compare-grid article').count(),2);await checkLayout();
   await click('go:notes');await page.locator('#notes').fill('Browser regression note');
   await click('go:case');await click('go:map');await checkLayout();
   await click('go:accuse');
@@ -49,6 +54,7 @@ const assert=require('node:assert/strict');
   await page.locator('#accusation button[type=submit]').click();await click('confirmaccuse',page.locator('#dialog'));assert((await page.locator('#main').innerText()).includes('100/100'));
   await checkLayout();await click('home');console.log('PASS mobile browser: '+p.id);
  }
+ await click('go:career',page.locator('#main'));assert((await page.locator('#main').innerText()).includes('400 XP'));assert.equal(await page.locator('.award.earned').count(),7);await click('home');
  await page.reload();await click('start:last-dinner');assert((await page.locator('#main').innerText()).includes('100/100'));await click('home');
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await context.setOffline(true);await page.reload();assert((await page.locator('#main').innerText()).includes('Room 309'));await context.setOffline(false);console.log('PASS offline reload');
  assert.deepEqual(errors,[]);console.log('PASS no page errors');
