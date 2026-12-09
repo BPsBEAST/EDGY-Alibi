@@ -1,0 +1,47 @@
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try {
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const base=process.env.TEST_URL||'http://127.0.0.1:8000/';
+ await page.goto(base);
+ const click=async(a,scope=page)=>{await scope.locator('button[data-act="'+a+'"]').first().click()};
+ const close=async()=>{if(await page.locator('#dialog').evaluate(d=>d.open))await click('close',page.locator('#dialog'))};
+ const read=async(id)=>{await click('go:evidence');await click('filter:all');await click('evidence:'+id);await close()};
+ const ask=async(person,q)=>{await click('go:suspects');await click('suspect:'+person);await click('ask:'+person+':'+q,page.locator('#dialog'));await close()};
+ const checkLayout=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'horizontal overflow');
+ const plans=[
+ {id:'last-dinner',first:['e1','e2','e3','e4'],questions:[['ines','i1'],['miguel','m1'],['clara','c1']],next:['e8','e9','e10','e11'],confront:['miguel','m2'],final:['e12','e13','e14'],answers:['miguel','fraud','bronze'],proofs:['e10','e12','e13']},
+ {id:'room-309',first:['e1','e2','e3'],questions:[['sofia','s1'],['andre','a1'],['beatriz','b1']],next:['e5','e6','e7'],confront:['sofia','s2'],final:['e8','e9','e10'],answers:['sofia','cover','meeting'],proofs:['e8','e9','e10']},
+ {id:'last-seen-online',first:['e1','e2','e3'],questions:[['luis','l1'],['mara','m1'],['tomas','t1']],next:['e6','e8','e9'],confront:['luis','l2'],final:['e10','e11','e12'],answers:['luis','money','false'],proofs:['e6','e11','e12']}
+ ];
+ for(const p of plans){
+  await click('start:'+p.id);await click('brief',page.locator('#dialog'));await checkLayout();
+  await click('go:accuse');assert.equal(await page.locator('#accusation').count(),0);
+  for(const id of p.first)await read(id);
+  for(const q of p.questions)await ask(...q);
+  if(p.id==='last-seen-online'){
+   await click('go:evidence');await click('evidence:e5');await page.locator('[name=code]').fill('00000000');await page.locator('#puzzleform button[type=submit]').click();assert((await page.locator('#dialog').innerText()).includes('Código incorreto'));
+   await page.locator('[name=code]').fill('17042024');await page.locator('#puzzleform button[type=submit]').click();assert((await page.locator('#dialog').innerText()).includes('ARQUIVO DESBLOQUEADO'));await close();
+  }
+  for(const id of p.next)await read(id);
+  await ask(...p.confront);
+  for(const id of p.final)await read(id);
+  await click('go:notes');await page.locator('#notes').fill('Browser regression note');
+  await click('go:case');await click('go:map');await checkLayout();
+  await click('go:accuse');
+  for(const [i,name] of ['suspect','motive','method'].entries())await page.locator('select[name='+name+']').selectOption(p.answers[i]);
+  for(const id of p.proofs)await page.locator('input[name=proof][value='+id+']').check();
+  await page.locator('#accusation button[type=submit]').click();await click('close',page.locator('#dialog'));assert.equal(await page.locator('#accusation').count(),1);
+  await page.locator('#accusation button[type=submit]').click();await click('confirmaccuse',page.locator('#dialog'));assert((await page.locator('#main').innerText()).includes('100/100'));
+  await checkLayout();await click('home');console.log('PASS mobile browser: '+p.id);
+ }
+ await page.reload();await click('start:last-dinner');assert((await page.locator('#main').innerText()).includes('100/100'));await click('home');
+ await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await context.setOffline(true);await page.reload();assert((await page.locator('#main').innerText()).includes('Room 309'));await context.setOffline(false);console.log('PASS offline reload');
+ assert.deepEqual(errors,[]);console.log('PASS no page errors');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
