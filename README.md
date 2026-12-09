@@ -8,8 +8,9 @@ Mobile-first fictional detective game for one or more people sharing a device. N
 
 - 001 — The Last Dinner: 5 suspects, 15 evidence items.
 - 002 — Room 309: 4 suspects, 10 evidence items.
+- 003 — Last Seen Online: 4 suspects, 12 evidence items, an illustrated clue and a fictional protected-archive puzzle.
 
-Each case has independent local progress, interrogations, a timeline, notes, a schematic location map, a suspect/evidence hypothesis board, hints and a final accusation. Optional browser-generated ambient sound and speech synthesis. Installable PWA configuration with offline shell caching after an online visit; support varies by browser.
+Each case has independent local progress, interrogations, a timeline, notes, a schematic location map, a suspect/evidence hypothesis board, hints and a final accusation. Case briefings, zoomable vector evidence and fictional code puzzles are available. Optional browser-generated ambient sound and speech synthesis. Installable PWA configuration with offline shell caching after an online visit; support varies by browser.
 
 ## Run locally
 
