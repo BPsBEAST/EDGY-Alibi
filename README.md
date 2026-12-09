@@ -4,10 +4,17 @@
 
 Mobile-first fictional detective game for one or more people sharing a device. No account or multiplayer server required.
 
+## Cases
+
+- 001 — The Last Dinner: 5 suspects, 15 evidence items.
+- 002 — Room 309: 4 suspects, 10 evidence items.
+
+Each case has independent local progress, interrogations, a timeline, notes, a schematic location map, a suspect/evidence hypothesis board, hints and a final accusation. Optional browser-generated ambient sound and speech synthesis. Installable PWA configuration with offline shell caching after an online visit; support varies by browser.
+
 ## Run locally
 
-Serve the repository root with `python -m http.server 8000` and open `http://localhost:8000`. Static deployment via GitHub Pages is supported.
+Serve the repository root with `python -m http.server 8000` and open `http://localhost:8000`. Static deployment via GitHub Pages is supported. No build step.
 
-## Design
+## Privacy and spoilers
 
-The first playable case is The Last Dinner (Portuguese). Evidence, suspect interviews, timeline, clues, notes, final accusation and progress are stored locally on the device. Cases are fictional. The solution is delivered with the client, so inspecting the source can spoil the mystery. No personal data is sent to a server.
+All cases are fictional. Progress is stored on the device. Clearing browser data removes progress. The solution is delivered with the client, so inspecting the source can spoil the mystery. No backend or account is required. Speech availability depends on the device and browser.
