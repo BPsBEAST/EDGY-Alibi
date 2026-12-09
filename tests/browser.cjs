@@ -40,6 +40,23 @@ const assert=require('node:assert/strict');
   for(const id of p.next)await read(id);
   await ask(...p.confront);
   for(const id of p.final)await read(id);
+  const arcs=p.id==='last-dinner'?[['ines','family',['e16','e5'],'e17'],['teresa','staff',['e18','e11'],'e19']]:p.id==='room-309'?[['andre','credit',['e11','e4'],'e12'],['nuno','keys',['e13','e7'],'e14']]:[['mara','portfolio',['e13','e7'],'e14'],['diana','schedule',['e15','e9'],'e16']];
+  for(const [person,arc,sources,follow] of arcs){
+   for(const id of sources)await read(id);
+   await click('go:suspects');await click('suspect:'+person);
+   const q='cross-'+arc,modal=page.locator('#dialog');
+   await click('cross-open:'+person+':'+q,modal);
+   await click('cross-pick:'+person+':'+q+'|e1',modal);
+   await click('cross-pick:'+person+':'+q+'|'+sources[0],modal);
+   await click('cross-check:'+person+':'+q,modal);
+   assert((await modal.innerText()).includes('As fontes ainda não sustentam'));
+   await click('cross-pick:'+person+':'+q+'|e1',modal);
+   await click('cross-pick:'+person+':'+q+'|'+sources[1],modal);
+   await click('cross-check:'+person+':'+q,modal);
+   await click('evidence:'+follow,modal);await close();
+  }
+  await click('go:case');await click('go:leads',page.locator('#main'));
+  assert.equal(await page.locator('.lead-card').filter({hasText:'ESCLARECIDA'}).count(),2);await checkLayout();
   if(p.id==='room-309')await read('e4');
   await click('go:case');await click('go:lab',page.locator('#main'));
   const exercises=p.id==='last-dinner'?[['fragments',[2,3,0,1]],['patterns',[1]]]:p.id==='room-309'?[['sequence',[1,3,2,0]]]:[['sequence',[1,2,0]]];
