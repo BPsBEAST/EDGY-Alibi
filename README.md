@@ -31,3 +31,10 @@ Four optional analysis challenges are unlocked by reading their source evidence:
 ## Narrative overhaul
 
 The three cases now contain 49 evidence items in total. Six optional secondary investigations add plausible motives and contradictory statements. Each confrontation requires two relevant examined sources; selecting the correct pair unlocks an independent clarification. The main progression and saved case IDs are preserved. Final scoring recognizes alternative evidence when it establishes the same reasoning category, without duplicate credit. Existing completed scores remain unchanged. The final debrief explains both the main reasoning and secondary secrets. The expanded logic suite contains 40 checks.
+
+## Advanced cases (v0.9)
+
+- 004 — Buried Truth: six suspects, 16 evidence items, cold-case document puzzle, mandatory two-source confrontation and optional document reconstruction.
+- 005 — Behind the Mask: six suspects, 16 evidence items, identity-based deductions, mandatory archive puzzle and confrontation, optional chronology reconstruction.
+
+Five independent local saves, 81 evidence items in total, six laboratory challenges. New cases use original typographic covers and placeholder avatars until dedicated artwork is uploaded. Previous case data and scores are preserved. The expanded simulated-DOM regression suite contains 43 checks; separate Chromium tests cover all five cases.
