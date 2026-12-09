@@ -1,0 +1,33 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('index.html','utf8'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const store=new Map(),handlers={},elements={};let fields={};
+const fake=()=>({innerHTML:'',textContent:'',classList:{toggle(){},add(){},remove(){}},focus(){},showModal(){this.open=true},close(){this.open=false},addEventListener(){}});
+const document={getElementById(id){return elements[id]??=fake()},addEventListener(t,fn){handlers[t]=fn}};
+const sandbox={document,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},window:{scrollTo(){}},setTimeout:()=>0,clearTimeout(){},FormData:function(){this.get=k=>fields[k];this.getAll=k=>fields[k]||[]}};
+const ctx=vm.createContext(sandbox);vm.runInContext(script,ctx);
+const state=()=>vm.runInContext('JSON.parse(JSON.stringify(s))',ctx),query=code=>vm.runInContext(code,ctx);
+const click=act=>handlers.click({target:{closest(){return {dataset:{act}}}}});const submit=(id,data={},extra={})=>{fields=data;handlers.submit({target:{id,...extra},preventDefault(){}})};
+let count=0;function test(name,fn){try{fn();count++;console.log('PASS '+name)}catch(e){throw Error(name+': '+e.message)}}
+const plans=[{id:'last-dinner',read1:['e1','e2','e3','e4'],ask1:['ines:i1','miguel:m1','clara:c1'],read2:['e8','e9','e10','e11'],ask2:'miguel:m2',final:['e12','e13','e14']},{id:'room-309',read1:['e1','e2','e3'],ask1:['sofia:s1','andre:a1','beatriz:b1'],read2:['e5','e6','e7'],ask2:'sofia:s2',final:['e8','e9','e10']},{id:'last-seen-online',read1:['e1','e2','e3'],ask1:['luis:l1','mara:m1','tomas:t1'],read2:['e6','e8','e9'],ask2:'luis:l2',final:['e10','e11','e12']}];
+function progress(p){click('start:'+p.id);click('brief');p.read1.forEach(id=>click('evidence:'+id));p.ask1.forEach(id=>click('ask:'+id));p.read2.forEach(id=>click('evidence:'+id));click('ask:'+p.ask2);p.final.forEach(id=>click('evidence:'+id))}
+for(const p of plans){
+click('start:'+p.id);click('brief');
+test(p.id+' starts and prevents premature accusation',()=>{assert.equal(state().phase,0);click('go:accuse');assert(!elements.main.innerHTML.includes('id="accusation"'));click('evidence:'+p.final[0]);assert(!state().read.includes(p.final[0]))});
+test(p.id+' phase 1 unlock',()=>{p.read1.forEach(id=>click('evidence:'+id));p.ask1.forEach(id=>click('ask:'+id));assert.equal(state().phase,1)});
+if(p.id==='last-seen-online'){
+test('protected archive rejects wrong code',()=>{click('evidence:e5');submit('puzzleform',{code:'00000000'},{dataset:{eid:'e5'}});assert(!state().solvedPuzzles.includes('e5'));click('evidence:e6');assert(!state().read.includes('e6'))});
+test('correct code unlocks archive',()=>{submit('puzzleform',{code:'17042024'},{dataset:{eid:'e5'}});assert(state().solvedPuzzles.includes('e5'));assert(state().read.includes('e5'));assert.equal(state().puzzleAttempts.e5,2)});
+}
+test(p.id+' phase 2 unlock and final evidence gate',()=>{p.read2.forEach(id=>click('evidence:'+id));click('ask:'+p.ask2);assert.equal(state().phase,2);click('go:accuse');assert(!elements.main.innerHTML.includes('id="accusation"'));p.final.forEach(id=>click('evidence:'+id));click('go:accuse');assert(elements.main.innerHTML.includes('id="accusation"'))});
+test(p.id+' empty filter, pins, links, notes, suspects, map',()=>{click('go:evidence');click('filter:pinned');assert(elements.main.innerHTML.includes('Não existem provas'));click('evidence:'+p.final[0]);click('pin:'+p.final[0]);assert(state().theory.includes(p.final[0]));click('go:evidence');assert(elements.main.innerHTML.includes('Na teoria'));const who=query('CASE.suspects[0].id');click('connect:'+who+':'+p.final[0]);assert.equal(state().links.length,1);click('unlink:'+who+':'+p.final[0]);assert.equal(state().links.length,0);click('suspicion:'+who+':1');assert.equal(state().suspicions[who],'Suspeito');click('go:notes');handlers.input({target:{id:'notes',value:'<test> & hipótese'}});click('go:notes');assert(elements.main.innerHTML.includes('&lt;test&gt; &amp; hipótese'));click('go:map');assert(elements.main.innerHTML.includes('floorplan'));click('go:timeline');assert(elements.main.innerHTML.includes('timeline'))});
+const sol=query('CASE.solution');const correct={suspect:sol.who,motive:sol.why,method:sol.how,proof:sol.proofs};
+test(p.id+' rejects invalid proof selection',()=>{click('go:accuse');submit('accusation',{...correct,proof:[sol.proofs[0],sol.proofs[0],sol.proofs[0]]});assert(!state().result);assert(!query('pendingAccusation'));submit('accusation',{...correct,proof:['unknown',...sol.proofs.slice(0,2)]});assert(!query('pendingAccusation'))});
+test(p.id+' cancel then confirm accusation',()=>{submit('accusation',correct);assert(!state().result);assert(elements.dialog.innerHTML.includes('Confirmar e revelar'));click('close');click('confirmaccuse');assert(!state().result);submit('accusation',correct);click('confirmaccuse');assert.equal(state().result.score,100);assert(elements.main.innerHTML.includes('100/100'))});
+test(p.id+' saved progress survives switching cases',()=>{click('home');click('start:'+p.id);assert.equal(state().result.score,100);assert.equal(state().notes,'<test> & hipótese');click('home')});
+}
+test('all case saves are independent',()=>{assert.equal(store.size,3);for(const v of store.values())assert.equal(JSON.parse(v).result.score,100)});
+test('reset only selected case',()=>{click('start:last-dinner');click('restart');click('reset');assert(!state().started);assert.equal(JSON.parse(store.get('edgy-alibi-room309-v1')).result.score,100)});
+test('incorrect accusation is scored and irreversible',()=>{progress(plans[0]);click('go:accuse');const wrong=query('({suspect:CASE.suspects.find(p=>p.id!==CASE.solution.who).id,motive:CASE.motives.find(x=>x[0]!==CASE.solution.why)[0],method:CASE.methods.find(x=>x[0]!==CASE.solution.how)[0],proof:s.read.filter(id=>!CASE.solution.proofs.includes(id)).slice(0,3)})');submit('accusation',wrong);click('confirmaccuse');assert.equal(state().result.score,0);submit('accusation',query('({suspect:CASE.solution.who,motive:CASE.solution.why,method:CASE.solution.how,proof:CASE.solution.proofs})'));click('confirmaccuse');assert.equal(state().result.score,0)});
+test('PWA manifest and worker syntax',()=>{const m=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));assert.equal(m.display,'standalone');for(const i of m.icons)assert(fs.existsSync(i.src));new vm.Script(fs.readFileSync('sw.js','utf8'));assert(html.includes("navigator.serviceWorker.register('./sw.js')"))});
+console.log(count+' regression checks passed.');
