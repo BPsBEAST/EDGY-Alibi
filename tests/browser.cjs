@@ -71,7 +71,28 @@ const assert=require('node:assert/strict');
   await page.locator('#accusation button[type=submit]').click();await click('confirmaccuse',page.locator('#dialog'));assert((await page.locator('#main').innerText()).includes('100/100'));
   await checkLayout();await click('home');console.log('PASS mobile browser: '+p.id);
  }
- await click('go:career',page.locator('#main'));assert((await page.locator('#main').innerText()).includes('400 XP'));assert.equal(await page.locator('.award.earned').count(),7);await click('home');
+ const advanced=[
+ {id:'buried-truth',code:'18092006',person:'artur',q:'b-cross',sources:['e10','e12'],initial:[['vasco','vasco-1'],['irene','irene-1'],['artur','artur-1']],answers:['celso','contract','false'],proofs:['e14','e15','e16'],lab:[1,3,2,0]},
+ {id:'behind-the-mask',code:'26102026',person:'alice',q:'m-cross',sources:['e9','e10'],initial:[['matilde','matilde-1'],['henrique','henrique-1'],['alice','alice-1']],answers:['bernardo','commission','swap'],proofs:['e13','e14','e15'],lab:[2,3,0,1]}];
+ for(const p of advanced){
+  await click('start:'+p.id);await click('brief',page.locator('#dialog'));await checkLayout();
+  for(const id of ['e1','e2','e3','e4','e5'])await read(id);
+  for(const q of p.initial)await ask(...q);
+  await click('go:evidence');await click('filter:all');await click('evidence:e7');const modal=page.locator('#dialog');
+  await modal.locator('[name=code]').fill('00000000');await modal.locator('#puzzleform button[type=submit]').click();assert((await modal.innerText()).includes('Código incorreto'));
+  for(const n of p.code)await click('key:'+n,modal);
+  await modal.locator('#puzzleform button[type=submit]').click();assert((await modal.innerText()).includes('ARQUIVO DESBLOQUEADO'));await close();
+  for(const id of ['e8','e9','e10','e11','e12'])await read(id);
+  await click('go:suspects');await click('suspect:'+p.person);await click('cross-open:'+p.person+':'+p.q,modal);
+  await click('cross-pick:'+p.person+':'+p.q+'|e1',modal);await click('cross-pick:'+p.person+':'+p.q+'|'+p.sources[0],modal);await click('cross-check:'+p.person+':'+p.q,modal);assert((await modal.innerText()).includes('As fontes ainda não sustentam'));
+  await click('cross-pick:'+p.person+':'+p.q+'|e1',modal);await click('cross-pick:'+p.person+':'+p.q+'|'+p.sources[1],modal);await click('cross-check:'+p.person+':'+p.q,modal);await close();
+  for(const id of ['e13','e14','e15','e16'])await read(id);
+  await click('go:case');await click('go:lab',page.locator('#main'));await click('lab-open:sequence',page.locator('#main'));for(const n of p.lab)await click('lab-pick:sequence:'+n,modal);await click('lab-check:sequence',modal);assert.equal(await modal.locator('.lab-success').count(),1);await close();
+  await click('go:accuse');for(const [i,name] of ['suspect','motive','method'].entries())await page.locator('select[name='+name+']').selectOption(p.answers[i]);
+  for(const id of p.proofs)await page.locator('input[name=proof][value='+id+']').check();
+  await page.locator('#accusation button[type=submit]').click();await click('confirmaccuse',modal);assert((await page.locator('#main').innerText()).includes('100/100'));await checkLayout();await click('home');console.log('PASS mobile browser: '+p.id);
+ }
+ await click('go:career',page.locator('#main'));assert((await page.locator('#main').innerText()).includes('650 XP'));assert.equal(await page.locator('.award.earned').count(),7);await click('home');
  await page.reload();await click('start:last-dinner');assert((await page.locator('#main').innerText()).includes('100/100'));await click('home');
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await context.setOffline(true);await page.reload();assert((await page.locator('#main').innerText()).includes('Room 309'));await context.setOffline(false);console.log('PASS offline reload');
  assert.deepEqual(errors,[]);console.log('PASS no page errors');
