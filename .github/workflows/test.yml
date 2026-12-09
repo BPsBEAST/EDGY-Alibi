@@ -1,0 +1,22 @@
+name: Game regression tests
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/regression.cjs
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Run real browser tests
+        run: |
+          python3 -m http.server 8000 > /tmp/edgy-server.log 2>&1 &
+          node tests/browser.cjs
