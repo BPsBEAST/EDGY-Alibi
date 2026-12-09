@@ -20,7 +20,15 @@ const assert=require('node:assert/strict');
  {id:'last-seen-online',first:['e1','e2','e3'],questions:[['luis','l1'],['mara','m1'],['tomas','t1']],next:['e6','e8','e9'],confront:['luis','l2'],final:['e10','e11','e12'],answers:['luis','money','false'],proofs:['e6','e11','e12']}
  ];
  for(const p of plans){
-  await click('start:'+p.id);await click('brief',page.locator('#dialog'));await checkLayout();
+  await click('start:'+p.id);
+  if(p.id==='last-seen-online'){await page.locator('#dialog img.portrait-photo').evaluate(img=>img.decode());assert(await page.locator('#dialog img.portrait-photo').evaluate(img=>img.naturalWidth>0));}
+  await click('brief',page.locator('#dialog'));await checkLayout();
+  await click('go:suspects');
+  const expected=p.id==='last-dinner'?5:p.id==='room-309'?4:0;
+  assert.equal(await page.locator('#main img.portrait-photo').count(),expected);
+  for(const img of await page.locator('#main img.portrait-photo').all())assert(await img.evaluate(async el=>{await el.decode();return el.naturalWidth>0}));
+  if(expected){await click('suspect:'+p.questions[0][0]);await click('photo:'+p.questions[0][0],page.locator('#dialog'));assert(await page.locator('.photo-view img').evaluate(async el=>{await el.decode();return el.naturalWidth>0}));await close();}
+  await checkLayout();
   await click('go:accuse');assert.equal(await page.locator('#accusation').count(),0);
   for(const id of p.first)await read(id);
   for(const q of p.questions)await ask(...q);
