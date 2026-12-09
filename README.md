@@ -23,3 +23,7 @@ All cases are fictional. Progress is stored on the device. Clearing browser data
 ## Regression tests
 
 Run `node tests/regression.cjs` from the repository root (Node.js 18+). The suite exercises the application logic using a simulated DOM and storage. It includes all three cases, invalid submissions, independent saves and a PWA configuration check. It contains spoilers.
+
+## Interactive laboratory and career
+
+Four optional analysis challenges are unlocked by reading their source evidence: document fragments, abstract visual pattern matching, and two event-sequence reconstructions. The pattern exercise is fictional, not a real forensic examination. Evidence comparison shows up to two examined sources. The archive puzzle includes a touch keypad. Career XP is the sum of saved case scores plus 25 per completed analysis, with seven local achievements. Resetting a case removes its contribution; old saves remain compatible. The 36 logic regression checks use a simulated DOM; browser checks run separately through GitHub Actions.
