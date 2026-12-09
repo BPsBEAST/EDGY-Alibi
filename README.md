@@ -27,3 +27,7 @@ Run `node tests/regression.cjs` from the repository root (Node.js 18+). The suit
 ## Interactive laboratory and career
 
 Four optional analysis challenges are unlocked by reading their source evidence: document fragments, abstract visual pattern matching, and two event-sequence reconstructions. The pattern exercise is fictional, not a real forensic examination. Evidence comparison shows up to two examined sources. The archive puzzle includes a touch keypad. Career XP is the sum of saved case scores plus 25 per completed analysis, with seven local achievements. Resetting a case removes its contribution; old saves remain compatible. The 36 logic regression checks use a simulated DOM; browser checks run separately through GitHub Actions.
+
+## Narrative overhaul
+
+The three cases now contain 49 evidence items in total. Six optional secondary investigations add plausible motives and contradictory statements. Each confrontation requires two relevant examined sources; selecting the correct pair unlocks an independent clarification. The main progression and saved case IDs are preserved. Final scoring recognizes alternative evidence when it establishes the same reasoning category, without duplicate credit. Existing completed scores remain unchanged. The final debrief explains both the main reasoning and secondary secrets. The expanded logic suite contains 40 checks.
