@@ -19,3 +19,7 @@ Serve the repository root with `python -m http.server 8000` and open `http://loc
 ## Privacy and spoilers
 
 All cases are fictional. Progress is stored on the device. Clearing browser data removes progress. The solution is delivered with the client, so inspecting the source can spoil the mystery. No backend or account is required. Speech availability depends on the device and browser.
+
+## Regression tests
+
+Run `node tests/regression.cjs` from the repository root (Node.js 18+). The suite exercises the application logic using a simulated DOM and storage. It includes all three cases, invalid submissions, independent saves and a PWA configuration check. It contains spoilers.
